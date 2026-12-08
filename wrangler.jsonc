@@ -24,6 +24,8 @@
     }
   ],
 
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "cf-playground-files" }],
+
   // Scheduled task: every day at 03:00 UTC
   "triggers": { "crons": ["0 3 * * *"] },
 
@@ -41,6 +43,7 @@
           "migrations_dir": "migrations"
         }
       ],
+      "r2_buckets": [{ "binding": "FILES", "bucket_name": "cf-playground-files-staging" }],
       "triggers": { "crons": [] },
       "vars": { "ENVIRONMENT": "staging" }
     }
