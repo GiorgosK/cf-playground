@@ -1,0 +1,46 @@
+// HTML pages. Everything shown from data goes through escapeHtml.
+import { escapeHtml } from "./http.js";
+
+const layout = (env, { title, banner, body }) => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(title)} · CF Playground (${escapeHtml(env.ENVIRONMENT)})</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:680px;margin:40px auto;padding:0 16px}
+li{margin:6px 0}form{display:flex;gap:8px;margin:16px 0}input{flex:1;padding:6px}
+.env{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;background:${env.ENVIRONMENT === "production" ? "#fde2e2" : "#e2f0fd"}}
+.doc{font-size:13px;margin-left:8px}.banner{padding:8px 12px;background:#fff6d6;border-radius:4px}footer{margin-top:40px;font-size:12px;color:#777}</style></head>
+<body><h1>CF Playground <span class="env">${escapeHtml(env.ENVIRONMENT)}</span></h1>
+${banner ? `<p class="banner">${escapeHtml(banner)}</p>` : ""}
+${body}
+<footer>${escapeHtml(env.ENVIRONMENT)} · version ${escapeHtml((env.CF_VERSION?.id || "local").slice(0, 8))}${
+  env.CF_VERSION?.timestamp ? " · uploaded " + escapeHtml(env.CF_VERSION.timestamp.slice(0, 16).replace("T", " ")) + " UTC" : ""}</footer>
+</body></html>`;
+
+const guestsUi = `<form id="f"><input name="name" placeholder="Guest name" required><input name="room" placeholder="Room"><button>Add</button></form>
+<ul id="list"></ul>
+<script>
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function load() {
+  const rows = await (await fetch("/api/guests")).json();
+  document.getElementById("list").innerHTML = rows.map(g =>
+    "<li>" + esc(g.name) + " (room " + esc(g.room) + ")" +
+    (g.has_document ? ' <a class="doc" href="/api/guests/' + g.id + '/document" target="_blank">document</a>'
+                    : ' <label class="doc">upload document <input type="file" data-id="' + g.id + '" hidden></label>') +
+    "</li>").join("");
+}
+document.getElementById("f").onsubmit = async e => {
+  e.preventDefault();
+  await fetch("/api/guests", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+  e.target.reset(); load();
+};
+document.getElementById("list").onchange = async e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  const r = await fetch("/api/guests/" + e.target.dataset.id + "/document",
+    { method: "PUT", headers: { "content-type": file.type || "application/octet-stream" }, body: file });
+  if (!r.ok) alert((await r.json()).error || "Upload failed");
+  load();
+};
+load();
+</script>`;
+
+export const guestsPage = (env, banner) => layout(env, { title: "Guests", banner, body: guestsUi });
