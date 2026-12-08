@@ -8,7 +8,7 @@ const page = (env, banner) => `<!doctype html>
 <style>body{font:15px/1.5 system-ui,sans-serif;max-width:680px;margin:40px auto;padding:0 16px}
 li{margin:6px 0}form{display:flex;gap:8px;margin:16px 0}input{flex:1;padding:6px}
 .env{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;background:${env.ENVIRONMENT === "production" ? "#fde2e2" : "#e2f0fd"}}
-.doc{font-size:13px;margin-left:8px}.banner{padding:8px 12px;background:#fff6d6;border-radius:4px}</style></head>
+.doc{font-size:13px;margin-left:8px}.banner{padding:8px 12px;background:#fff6d6;border-radius:4px}footer{margin-top:40px;font-size:12px;color:#777}</style></head>
 <body><h1>CF Playground <span class="env">${env.ENVIRONMENT}</span></h1>
 ${banner ? `<p class="banner">${escapeHtml(banner)}</p>` : ""}
 <form id="f"><input name="name" placeholder="Guest name" required><input name="room" placeholder="Room"><button>Add</button></form>
@@ -37,7 +37,10 @@ document.getElementById("list").onchange = async e => {
   load();
 };
 load();
-</script></body></html>`;
+</script>
+<footer>${env.ENVIRONMENT} · version ${escapeHtml((env.CF_VERSION?.id || "local").slice(0, 8))}${
+  env.CF_VERSION?.timestamp ? " · uploaded " + escapeHtml(env.CF_VERSION.timestamp.slice(0, 16).replace("T", " ")) + " UTC" : ""}</footer>
+</body></html>`;
 
 const escapeHtml = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
