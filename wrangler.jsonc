@@ -26,6 +26,9 @@
 
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "cf-playground-files" }],
 
+  // Settings that change without a deploy: `wrangler kv key put banner "..." --binding SETTINGS --remote`
+  "kv_namespaces": [{ "binding": "SETTINGS", "id": "bbefedaa21d04432b5ee53c272f2ecf0" }],
+
   // Scheduled task: every day at 03:00 UTC
   "triggers": { "crons": ["0 3 * * *"] },
 
@@ -44,6 +47,7 @@
         }
       ],
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "cf-playground-files-staging" }],
+      "kv_namespaces": [{ "binding": "SETTINGS", "id": "190f38946771444c901a670279f38cd8" }],
       "triggers": { "crons": [] },
       "vars": { "ENVIRONMENT": "staging" }
     }

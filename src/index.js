@@ -2,14 +2,15 @@
 
 const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 
-const page = (env) => `<!doctype html>
+const page = (env, banner) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CF Playground (${env.ENVIRONMENT})</title>
 <style>body{font:15px/1.5 system-ui,sans-serif;max-width:680px;margin:40px auto;padding:0 16px}
 li{margin:6px 0}form{display:flex;gap:8px;margin:16px 0}input{flex:1;padding:6px}
 .env{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;background:${env.ENVIRONMENT === "production" ? "#fde2e2" : "#e2f0fd"}}
-.doc{font-size:13px;margin-left:8px}</style></head>
+.doc{font-size:13px;margin-left:8px}.banner{padding:8px 12px;background:#fff6d6;border-radius:4px}</style></head>
 <body><h1>CF Playground <span class="env">${env.ENVIRONMENT}</span></h1>
+${banner ? `<p class="banner">${escapeHtml(banner)}</p>` : ""}
 <form id="f"><input name="name" placeholder="Guest name" required><input name="room" placeholder="Room"><button>Add</button></form>
 <ul id="list"></ul>
 <script>
@@ -37,6 +38,9 @@ document.getElementById("list").onchange = async e => {
 };
 load();
 </script></body></html>`;
+
+const escapeHtml = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
@@ -90,7 +94,9 @@ export default {
     }
 
     if (url.pathname === "/") {
-      return new Response(page(env), { headers: { "content-type": "text/html; charset=utf-8" } });
+      // KV read: a setting that can change without deploying code
+      const banner = await env.SETTINGS.get("banner");
+      return new Response(page(env, banner), { headers: { "content-type": "text/html; charset=utf-8" } });
     }
     return new Response("Not found", { status: 404 });
   },
