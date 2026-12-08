@@ -1,43 +1,87 @@
 # CF Playground
 
-A practice project to learn Cloudflare Workers, D1 and the Git-based deploy workflow,
+A practice project to learn Cloudflare Workers, D1, R2, KV and a Git-based staging → production workflow,
 with the same building blocks as the Rocabella app. All data is invented.
 
 ## What is in it
 
 | Path | What it is |
 |---|---|
-| `src/index.js` | The Worker: an HTML page, a JSON API (`/api/guests`) and a daily scheduled task |
-| `wrangler.jsonc` | Worker settings: name, D1 binding (`env.DB`), cron schedule, variables |
+| `src/index.js` | The Worker: an HTML page, a JSON API (`/api/guests`), documents in R2, a banner from KV, a daily cron |
+| `wrangler.jsonc` | Settings for **production** (top level) and **staging** (`env.staging`), each with its own bindings |
 | `migrations/` | Database changes, applied in order with `wrangler d1 migrations apply` |
 | `seed.sql` | Sample rows for a local database |
+| `scripts/refresh-staging.mjs` | Copies production to staging with names, e-mails and documents replaced |
+| `.github/workflows/checks.yml` | Checks on every push and pull request (syntax, migrations, build for both environments) |
+| `.dev.vars.example` | Local secrets template; copy to `.dev.vars` (never committed) |
+
+## Two environments, nothing shared
+
+|  | Production | Staging |
+|---|---|---|
+| Worker | `cf-playground` | `cf-playground-staging` |
+| Database (D1, `env.DB`) | `cf-playground-db` | `cf-playground-db-staging` |
+| Files (R2, `env.FILES`) | `cf-playground-files` | `cf-playground-files-staging` |
+| Settings (KV, `env.SETTINGS`) | `cf-playground-settings` | `cf-playground-settings-staging` |
+| Secret `ADMIN_KEY` | its own value | its own value |
+| Cron | daily 03:00 UTC | off |
+| Preview URLs | off (would use production data) | on |
+| Who can open it | public | Cloudflare Access (named e-mails) |
+| Deployed from Git branch | `main` | `staging` |
+
+## The workflow
+
+```mermaid
+flowchart LR
+  A[Feature branch] -->|push| C{GitHub checks}
+  A -->|push| P[Preview URL on staging Worker]
+  A -->|merge| S[staging branch]
+  S -->|Workers Builds| SW[Staging Worker + staging data]
+  S -->|pull request| M[main branch]
+  M -->|Workers Builds| PW[Production Worker]
+```
+
+1. Work on a branch: `git switch -c my-change`, commit, push. GitHub runs the checks; Cloudflare uploads a
+   **preview version** of the staging Worker with its own URL (staging data, protected by Access).
+2. Merge into `staging`: Cloudflare runs migrations on the staging database and deploys the staging Worker.
+3. When staging looks right, open a pull request `staging` → `main` and merge: Cloudflare runs migrations on
+   the production database and deploys production.
+4. Something wrong in production? Roll back (below), then fix through the same flow.
 
 ## Run locally
 
 ```bash
 npm install
+cp .dev.vars.example .dev.vars
 npm run db:migrate:local   # create the tables in a local copy of D1 (.wrangler/)
 npm run db:seed:local      # add sample rows
-npm run dev                # http://localhost:8787
+npm run dev                # http://localhost:8787, local D1, R2 and KV, no account needed
 ```
 
-To trigger the scheduled task locally: `npx wrangler dev --test-scheduled`, then open
-`http://localhost:8787/__scheduled?cron=0+3+*+*+*`.
+Trigger the cron locally: `npx wrangler dev --test-scheduled`, then open `http://localhost:8787/__scheduled?cron=0+3+*+*+*`.
 
-## Deploy
+## Everyday commands
 
-Deploys run from GitHub through Cloudflare Workers Builds: every push to `main` builds and deploys.
-The deploy command applies pending database migrations first, then deploys the Worker:
+| Task | Command |
+|---|---|
+| Deploy staging by hand | `npm run deploy:staging` |
+| Deploy production by hand (prefer Git) | `npm run deploy` |
+| Refresh staging with anonymized production data | `npm run staging:refresh` |
+| Change the banner without a deploy | `npx wrangler kv key put banner "Text" --binding SETTINGS --remote [--env staging]` |
+| Set a secret | `npx wrangler secret put ADMIN_KEY [--env staging]` |
+| Delete a guest | `curl -X DELETE -H "x-admin-key: …" https://…/api/guests/ID` |
+| See versions and deployments | `npx wrangler deployments list [--env staging]` |
+| Roll back production | `npx wrangler rollback` (or Dashboard → Worker → Deployments) |
+| Live logs | `npx wrangler tail [--env staging]` |
+| Query a database | `npx wrangler d1 execute DB --remote [--env staging] --command "SELECT …"` |
 
-```bash
-npm run deploy   # wrangler d1 migrations apply DB --remote && wrangler deploy
-```
+Rollback changes the code only. Database migrations are not undone: write a new migration instead.
 
-## Roadmap
+## Cloudflare dashboard settings (not in code)
 
-1. Worker, D1 and local development
-2. Deploys from GitHub (Workers Builds)
-3. Staging and production environments from the same code
-4. Pull request previews, rollback
-5. Anonymized copy of production data into staging
-6. Optional: R2 files, Cloudflare Access on staging
+- **Workers Builds, production** (`cf-playground`): production branch `main`, deploy command `npm run deploy`,
+  builds for other branches **off**.
+- **Workers Builds, staging** (`cf-playground-staging`): production branch `staging`, deploy command
+  `npm run deploy:staging`, builds for other branches **on** with `npm run preview:staging`.
+- **Access on staging**: Worker `cf-playground-staging` → Settings → Domains & Routes → enable Cloudflare Access
+  for workers.dev and preview URLs.
