@@ -7,7 +7,7 @@ const layout = (env, { title, banner, body }) => `<!doctype html>
 <style>body{font:15px/1.5 system-ui,sans-serif;max-width:680px;margin:40px auto;padding:0 16px}
 li{margin:6px 0}form{display:flex;gap:8px;margin:16px 0}input{flex:1;padding:6px}
 .env{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;background:${env.ENVIRONMENT === "production" ? "#fde2e2" : "#e2f0fd"}}
-.doc{font-size:13px;margin-left:8px}.banner{padding:8px 12px;background:#fff6d6;border-radius:4px}footer{margin-top:40px;font-size:12px;color:#777}</style></head>
+.doc{font-size:13px;margin-left:8px}.banner{padding:8px 12px;background:#fff6d6;border-radius:4px}footer{margin-top:40px;font-size:12px;color:#777}.login{flex-direction:column;max-width:320px}.login label{display:flex;flex-direction:column}.error{color:#a00}</style></head>
 <body><h1>CF Playground <span class="env">${escapeHtml(env.ENVIRONMENT)}</span></h1>
 ${banner ? `<p class="banner">${escapeHtml(banner)}</p>` : ""}
 ${body}
@@ -42,5 +42,14 @@ document.getElementById("list").onchange = async e => {
 };
 load();
 </script>`;
+
+export const loginPage = (env, error) => layout(env, { title: "Log in", body: `
+<h2>Log in</h2>
+${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ""}
+<form method="post" action="/login" class="login">
+  <label>Username <input name="username" autocomplete="username" required></label>
+  <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+  <button>Log in</button>
+</form>` });
 
 export const guestsPage = (env, banner) => layout(env, { title: "Guests", banner, body: guestsUi });

@@ -2,10 +2,14 @@
 import { html } from "./http.js";
 import { guestsPage } from "./pages.js";
 import { handleGuests } from "./guests.js";
+import { handleAuth } from "./auth.js";
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    const auth = await handleAuth(request, env, url);
+    if (auth) return auth;
 
     if (url.pathname.startsWith("/api/guests")) {
       const res = await handleGuests(request, env, url);
