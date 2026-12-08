@@ -46,7 +46,10 @@ flowchart LR
 2. Merge into `staging`: Cloudflare runs migrations on the staging database and deploys the staging Worker.
 3. When staging looks right, open a pull request `staging` → `main` and merge: Cloudflare runs migrations on
    the production database and deploys production.
-4. Something wrong in production? Roll back (below), then fix through the same flow.
+4. Bring `staging` up to date with the merge commit: `git switch staging && git merge --ff-only origin/main && git push`.
+5. Something wrong in production? Roll back (below), then fix through the same flow.
+
+Full setup, manual actions and the release checklist: [.notes/deploy-steps.md](.notes/deploy-steps.md).
 
 ## Run locally
 
