@@ -48,6 +48,8 @@ export default {
 
   // Runs on the cron schedule in wrangler.jsonc (production only)
   async scheduled(event, env) {
+    const expired = await env.DB.prepare("DELETE FROM sessions WHERE expires_at <= datetime('now')").run();
+    console.log(`[cron ${event.cron}] expired sessions removed: ${expired.meta.changes}`);
     const { results } = await env.DB.prepare("SELECT COUNT(*) AS n FROM guests").all();
     console.log(`[cron ${event.cron}] guests in ${env.ENVIRONMENT}: ${results[0].n}`);
   },
