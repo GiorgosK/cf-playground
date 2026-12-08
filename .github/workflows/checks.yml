@@ -1,0 +1,34 @@
+# Runs on every push and pull request. It deploys nothing: it checks that the code builds for
+# both environments and that the database migrations apply cleanly, using no Cloudflare account.
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: JavaScript syntax
+        run: node --check src/index.js && node --check scripts/refresh-staging.mjs
+      - name: Migrations apply to an empty local database
+        run: npx wrangler d1 migrations apply DB --local
+      - name: Build for production (dry run)
+        run: npx wrangler deploy --dry-run
+      - name: Build for staging (dry run)
+        run: npx wrangler deploy --dry-run --env staging
+      - name: No secrets committed
+        run: |
+          if git ls-files | grep -E '(^|/)\.dev\.vars$'; then echo ".dev.vars must not be committed"; exit 1; fi
