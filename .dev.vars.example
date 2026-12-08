@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+# Remote: npx wrangler secret put ADMIN_KEY            (production)
+#         npx wrangler secret put ADMIN_KEY --env staging
+ADMIN_KEY=local-dev-only

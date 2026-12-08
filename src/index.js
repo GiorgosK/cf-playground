@@ -45,6 +45,15 @@ const escapeHtml = (s) =>
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
 
+// Compare the given key with the secret in constant time (no timing hints about the secret).
+async function isAdmin(request, env) {
+  const given = request.headers.get("x-admin-key") || "";
+  if (!env.ADMIN_KEY || !given) return false;
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([given, env.ADMIN_KEY].map((s) => crypto.subtle.digest("SHA-256", enc.encode(s))));
+  return crypto.subtle.timingSafeEqual(a, b);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -63,6 +72,18 @@ export default {
       if (!name) return json({ error: "name is required" }, 400);
       await env.DB.prepare("INSERT INTO guests (name, room) VALUES (?, ?)").bind(name, room).run();
       return json({ ok: true }, 201);
+    }
+
+    // Delete a guest (and their document). Needs the ADMIN_KEY secret in the "x-admin-key" header.
+    const delMatch = url.pathname.match(/^\/api\/guests\/(\d+)$/);
+    if (delMatch && request.method === "DELETE") {
+      if (!(await isAdmin(request, env))) return json({ error: "forbidden" }, 403);
+      const id = Number(delMatch[1]);
+      const row = await env.DB.prepare("SELECT document_key FROM guests WHERE id = ?").bind(id).first();
+      if (!row) return json({ error: "guest not found" }, 404);
+      if (row.document_key) await env.FILES.delete(row.document_key);
+      await env.DB.prepare("DELETE FROM guests WHERE id = ?").bind(id).run();
+      return json({ ok: true });
     }
 
     // Upload a guest's document to R2, and remember its key in D1
