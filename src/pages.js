@@ -52,4 +52,12 @@ ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ""}
   <button>Log in</button>
 </form>` });
 
-export const guestsPage = (env, banner) => layout(env, { title: "Guests", banner, body: guestsUi });
+export const homePage = (env, banner) => layout(env, { title: "Welcome", banner, body: `
+<h2>Welcome</h2>
+<p>This is the public part of the CF Playground. The guest list is for signed-in staff only.</p>
+<p><a href="/login">Log in</a></p>` });
+
+export const guestsPage = (env, banner, user) => layout(env, { title: "Guests", banner, body: `
+<p class="who">Signed in as <strong>${escapeHtml(user.username)}</strong>
+<form method="post" action="/logout" style="display:inline;margin:0"><button>Log out</button></form></p>
+${guestsUi}` });
