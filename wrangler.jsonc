@@ -1,0 +1,24 @@
+{
+  // Cloudflare Worker configuration. Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cf-playground",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+
+  // Database. The binding name (DB) is how the code reaches it: env.DB
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cf-playground-db",
+      "database_id": "26fd0b3e-5299-4b2a-8228-026293c6be3d",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Scheduled task: every day at 03:00 UTC
+  "triggers": { "crons": ["0 3 * * *"] },
+
+  // Plain settings (not secret). Secrets go in .dev.vars locally and `wrangler secret put` remotely.
+  "vars": { "ENVIRONMENT": "production" }
+}
