@@ -4,10 +4,14 @@
   "description": "Practice project for Cloudflare Workers, D1 and deploy workflows",
   "scripts": {
     "dev": "wrangler dev",
+    "dev:staging": "wrangler dev --env staging",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:seed:local": "wrangler d1 execute DB --local --file=seed.sql",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
-    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy"
+    "db:migrate:staging": "wrangler d1 migrations apply DB --remote --env staging",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "deploy:staging": "wrangler d1 migrations apply DB --remote --env staging && wrangler deploy --env staging",
+    "preview:staging": "wrangler versions upload --env staging"
   },
   "devDependencies": {
     "wrangler": "^4.172.0"

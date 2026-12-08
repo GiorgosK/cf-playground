@@ -1,12 +1,20 @@
 {
   // Cloudflare Worker configuration. Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+  //
+  // Top level = PRODUCTION (Worker "cf-playground").
+  // "env.staging" = STAGING (Worker "cf-playground-staging"), deployed with `--env staging`.
+  // Bindings (databases, buckets, settings) are NOT inherited by environments: each one lists its own,
+  // so staging can never reach production data.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "cf-playground",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
 
-  // Database. The binding name (DB) is how the code reaches it: env.DB
+  // No preview URLs on production: a preview of production code would use production data.
+  // Previews are made on the staging Worker instead.
+  "preview_urls": false,
+
   "d1_databases": [
     {
       "binding": "DB",
@@ -19,6 +27,22 @@
   // Scheduled task: every day at 03:00 UTC
   "triggers": { "crons": ["0 3 * * *"] },
 
-  // Plain settings (not secret). Secrets go in .dev.vars locally and `wrangler secret put` remotely.
-  "vars": { "ENVIRONMENT": "production" }
+  // Plain settings (not secret). Secrets: .dev.vars locally, `wrangler secret put` remotely.
+  "vars": { "ENVIRONMENT": "production" },
+
+  "env": {
+    "staging": {
+      "preview_urls": true,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "cf-playground-db-staging",
+          "database_id": "d41c7cfc-fa69-44d1-ac75-d12b7e6d1b3b",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "triggers": { "crons": [] },
+      "vars": { "ENVIRONMENT": "staging" }
+    }
+  }
 }
