@@ -30,10 +30,21 @@ arrives through a pull request whose `check` job (syntax, migrations, builds, Pl
 A fix for something already in production goes through the same flow. A bad commit is undone with
 `git revert` (a new commit), never by rewriting shared history.
 
+## When production is wrong
+
+Follow [.notes/rollback.md](.notes/rollback.md). In short:
+- **Propose** a rollback with the evidence (what is broken, since which version); the human decides.
+  With their go-ahead: `npm run rollback -- --url <production URL> --reason "…"`. Never pass `--yes` for production.
+- Then freeze `main` (merge nothing else) and revert the bad change through the normal flow.
+- Never restore the database (Time Travel) without the human's explicit go-ahead: it discards later writes.
+- Rehearsing on staging (`npm run rollback -- --env staging`, then forward again with `--to`) is fine at any time.
+
 ## Never
 
 - Push to `main` or `staging`, force-push, or delete them. Use `--admin` or any ruleset bypass.
 - Deploy by hand (`npm run deploy`, `wrangler deploy`) unless the human asks; Git is the deploy path.
+- Delete a Cloudflare resource (bucket, namespace, database) soon after a release: older versions still use it,
+  and Cloudflare refuses a rollback to them.
 - Write to production data: no `wrangler d1 execute --remote` without `--env staging` that changes data,
   no R2/KV writes to production, and `staging:refresh` must only ever read from production. Reading is allowed
   when needed, and only the columns that are needed.
@@ -50,7 +61,9 @@ A fix for something already in production goes through the same flow. A bad comm
 
 - Only through a new file in `migrations/` (`NNNN_description.sql`); never edit an applied migration.
 - Prefer additive, backward-compatible changes: the previous code version must still work with the new schema,
-  because `wrangler rollback` undoes code but not migrations. Remove columns in a later release.
+  because a rollback undoes code but not migrations. Remove columns in a later release.
+- The same for the API between pages and server: add fields, do not rename them, for at least one release
+  (open pages may run the previous version for a minute).
 - Migrations reach staging on the staging merge and production on the `main` merge. Branch previews do not run
   them, so test a migration locally (`npm run db:migrate:local`, `npm run test:e2e`).
 - Before a risky migration, say so in the PR and note a restore point:

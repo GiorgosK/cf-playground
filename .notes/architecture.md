@@ -67,7 +67,7 @@ flowchart LR
 |---|---|---|
 | Write code, run `npm run test:e2e` | **human / agent** | Local only |
 | `git push` a branch | **human / agent** | Starts the next two rows |
-| Run `check` (syntax, migrations, builds, 12 browser tests) | automatic, GitHub Actions | Result shown on the commit and PR |
+| Run `check` (syntax, migrations, builds, 16 browser tests) | automatic, GitHub Actions | Result shown on the commit and PR |
 | Upload a branch preview | automatic, Workers Builds | Preview URL, staging data |
 | Open PR into `staging` | **human / agent** | |
 | Block the PR until `check` passes | automatic, GitHub ruleset | Cannot be skipped (bypass list empty) |
@@ -76,8 +76,12 @@ flowchart LR
 | Look at staging, decide it is ready | **human** | The release decision |
 | Open PR `staging` → `main`, merge once `check` passes | **human** (agent only with explicit go-ahead) | |
 | Migrate production database, deploy production Worker | automatic, Workers Builds | `npm run deploy` |
-| Check the footer version on production | **human** | |
-| Roll back if needed | **human** | `npx wrangler rollback` (code only) |
+| Label the version with its commit (footer shows version and commit) | automatic, `scripts/deploy.mjs` | |
+| Check the footer on production | **human** | |
+| Open pages switch to the new version | automatic, version check in every page | Reload, or a notice while the user is typing |
+| Decide to roll back | **human** | Agents may propose, not decide |
+| Roll back the code | **human / agent** | `npm run rollback` (seconds, code only) |
+| Revert in Git, restore data if needed | **human / agent** | Through the normal flow; see `rollback.md` |
 | Delete expired sessions, log guest count | automatic, daily cron | Production only |
 
 Manual, outside the release flow: creating users and secrets, changing the banner, refreshing staging data,
@@ -148,6 +152,16 @@ the tools that hold an **account-wide** login (Wrangler on a laptop, CI, an agen
 Rule of thumb: production data is **read, never written**, by anything except the production Worker and its
 deploy-time migrations.
 
-## 6. Change log of this document
+## 6. When production is wrong: rollback
 
+Every deploy keeps the previous versions on Cloudflare, each labelled with its Git commit. `npm run rollback`
+puts the previous one back in seconds, without a build. It changes the **code only**: database, files, settings
+and secrets stay as they are, which is why migrations must be additive. Pages already open in browsers check
+`/__version` and reload themselves, and HTML is never cached, so nobody keeps running the bad version.
+Git is then brought in line with a normal revert, and `main` is frozen until that is done.
+Full procedure, kinds of problems, data restore and porting to another app: [rollback.md](rollback.md).
+
+## 7. Change log of this document
+
+- 2026-12-09: rollback (section 6), version labels and the version check in pages; 16 tests.
 - 2026-12-09: first version (environments, previews, automated vs manual, two PRs, staging data).
