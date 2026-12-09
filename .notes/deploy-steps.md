@@ -34,6 +34,8 @@ npx wrangler kv namespace create cf-playground-settings-staging
 | Admin key, staging | `npx wrangler secret put ADMIN_KEY --env staging` | Different value from production |
 | Banner text, production | `npx wrangler kv key put banner "…" --binding SETTINGS --remote` | Changes without a deploy |
 | Banner text, staging | same, plus `--env staging` | |
+| Users, production | `npm run user:create -- <name>` | After the deploy that added the users table; password kept in `admin-keys.local` |
+| Users, staging | `npm run user:create -- <name> --env staging` | Separate users and passwords from production |
 | First database migrations | `npm run db:migrate:remote`, `npm run db:migrate:staging` | Only the first time; afterwards the deploy commands run them |
 
 ### Workers Builds (manual, Cloudflare dashboard)
@@ -95,7 +97,8 @@ A direct `git push` to `main` is refused by GitHub (`GH013: Repository rule viol
 
 | Task | Command |
 |---|---|
-| Refresh staging with anonymized production data | `npm run staging:refresh` |
+| Refresh staging with anonymized production data | `npm run staging:refresh` (users and sessions are not copied) |
+| Reset a password (signs the user out everywhere) | `npm run user:create -- <name> [--env staging]` |
 | Roll back production code | `npx wrangler rollback` (or Dashboard → Worker → Deployments). Database migrations are not undone |
 | Live logs | `npx wrangler tail [--env staging]` |
 | See what is deployed | `npx wrangler deployments list [--env staging]` |

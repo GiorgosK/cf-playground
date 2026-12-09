@@ -7,13 +7,29 @@ with the same building blocks as the Rocabella app. All data is invented.
 
 | Path | What it is |
 |---|---|
-| `src/index.js` | The Worker: an HTML page, a JSON API (`/api/guests`), documents in R2, a banner from KV, a daily cron |
+| `src/index.js` | Entry point: routing (below) and the daily cron |
+| `src/auth.js` | Sign-in: PBKDF2 password hashes, sessions in D1, HttpOnly cookie |
+| `src/guests.js` | Guests API: D1 rows, documents in R2, delete with the admin key |
+| `src/pages.js`, `src/http.js` | HTML pages and response helpers |
 | `wrangler.jsonc` | Settings for **production** (top level) and **staging** (`env.staging`), each with its own bindings |
 | `migrations/` | Database changes, applied in order with `wrangler d1 migrations apply` |
 | `seed.sql` | Sample rows for a local database |
+| `scripts/create-user.mjs` | Creates a user or resets a password; only the hash reaches the database |
 | `scripts/refresh-staging.mjs` | Copies production to staging with names, e-mails and documents replaced |
 | `.github/workflows/checks.yml` | Checks on every push and pull request (syntax, migrations, build for both environments) |
 | `.dev.vars.example` | Local secrets template; copy to `.dev.vars` (never committed) |
+
+## Pages and access
+
+| Path | Who | What |
+|---|---|---|
+| `/` | everyone | Public home page with a banner from KV |
+| `/login`, `/logout` | everyone | Sign in with username and password; sign out |
+| `/app` | signed-in users | Guest list, add guests, upload documents |
+| `/api/guests…` | signed-in users | JSON API (DELETE also with the `x-admin-key` header, for scripts) |
+
+POST, PUT and DELETE from another site's page are refused (Origin check), and the session cookie is
+`HttpOnly; Secure; SameSite=Lax`. Users and sessions are per environment: staging users are not production users.
 
 ## Two environments, nothing shared
 
@@ -58,6 +74,7 @@ npm install
 cp .dev.vars.example .dev.vars
 npm run db:migrate:local   # create the tables in a local copy of D1 (.wrangler/)
 npm run db:seed:local      # add sample rows
+USER_PASSWORD=local-pass-123 npm run user:create -- demo --local   # a user to sign in with
 npm run dev                # http://localhost:8787, local D1, R2 and KV, no account needed
 ```
 
@@ -69,7 +86,8 @@ Trigger the cron locally: `npx wrangler dev --test-scheduled`, then open `http:/
 |---|---|
 | Deploy staging by hand | `npm run deploy:staging` |
 | Deploy production by hand (prefer Git) | `npm run deploy` |
-| Refresh staging with anonymized production data | `npm run staging:refresh` |
+| Create a user or reset a password | `npm run user:create -- <name> [--env staging]` (prints a generated password once) |
+| Refresh staging with anonymized production data | `npm run staging:refresh` (users and sessions are not copied) |
 | Change the banner without a deploy | `npx wrangler kv key put banner "Text" --binding SETTINGS --remote [--env staging]` |
 | Set a secret | `npx wrangler secret put ADMIN_KEY [--env staging]` |
 | Delete a guest | `curl -X DELETE -H "x-admin-key: …" https://…/api/guests/ID` |

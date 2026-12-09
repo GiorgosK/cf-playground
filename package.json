@@ -12,10 +12,12 @@
     "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
     "deploy:staging": "wrangler d1 migrations apply DB --remote --env staging && wrangler deploy --env staging",
     "preview:staging": "wrangler versions upload --env staging",
-    "staging:refresh": "node scripts/refresh-staging.mjs"
+    "staging:refresh": "node scripts/refresh-staging.mjs",
+    "user:create": "node scripts/create-user.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.172.0"
   },
-  "private": true
+  "private": true,
+  "type": "module"
 }
