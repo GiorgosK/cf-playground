@@ -66,9 +66,14 @@ Worker `cf-playground-staging` → Settings → Domains & Routes → Manage Work
 | Make the repository **public** | Settings → General → Danger Zone | Rulesets are enforced on private repositories only with a paid GitHub Team organization |
 | Ruleset `protect-main`, **Active** | Settings → Rules → Rulesets | Target: **Include default branch** (without a target it applies to nothing) |
 | | Rules | Restrict deletions; Block force pushes; Require a pull request (0 approvals); Require status checks: `check` |
-| Fine-grained token for tools | Profile → Settings → Developer settings → Fine-grained tokens | Owner GiorgosK, only `cf-playground`; Contents RW, Pull requests RW, Actions R, Commit statuses R; 30 days |
+| Fine-grained token for tools | Profile → Settings → Developer settings → Fine-grained tokens | Owner GiorgosK, only `cf-playground`; Contents RW, Pull requests RW, Actions R, Commit statuses R, **Workflows RW** (needed to push changes under `.github/workflows/`); 30 days |
 | Give it to `gh` | `gh auth login --with-token`, paste, Enter, **Ctrl+D** | It shows no prompt while waiting for the token |
 | Keep `origin` on **HTTPS** | `git remote set-url origin https://github.com/GiorgosK/cf-playground.git` | An SSH remote uses the SSH key, which reaches every repository and organization |
+
+### Recommended next (manual, GitHub)
+
+- Add **`staging`** to the `protect-main` targets (or a second ruleset with the `check` status check), so a change
+  whose tests fail cannot reach the staging Worker either. Then merging into staging also goes through a pull request.
 
 ## Releasing a change (every time)
 
