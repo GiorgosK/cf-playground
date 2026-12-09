@@ -94,7 +94,7 @@ ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ""}
 </form>` });
 
 export const homePage = (env, banner) => layout(env, { title: "Welcome", banner, body: `
-<h2>Welcome to {{hotel_name}}</h2>
+<h2>Welcome</h2>
 <p>This is the public part of the CF Playground. The guest list is for signed-in staff only.</p>
 <p><a href="/login">Log in</a></p>` });
 
