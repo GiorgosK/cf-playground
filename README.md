@@ -20,6 +20,8 @@ with the same building blocks as the Rocabella app. All data is invented.
 | `e2e/`, `playwright.config.js` | End-to-end tests (Playwright, Chromium) against the Worker running locally |
 | `scripts/e2e-server.mjs` | Starts the Worker for the tests with a fresh local database, a test user and a banner |
 | `.dev.vars.example` | Local secrets template; copy to `.dev.vars` (never committed) |
+| `AGENTS.md` (`CLAUDE.md`) | Rules of engagement and workflow for AI agents and humans |
+| `.notes/` | Architecture overview, deploy steps and manual actions, log of notable events |
 
 ## Pages and access
 
@@ -60,7 +62,8 @@ flowchart LR
 ```
 
 1. Work on a branch: `git switch -c my-change`, commit, push. GitHub runs the checks; Cloudflare uploads a
-   **preview version** of the staging Worker with its own URL (staging data, protected by Access).
+   **preview version** of the staging Worker with its own URL (protected by Access). The preview shares the
+   staging data and is built whether the tests pass or not.
 2. Open a pull request into `staging`. GitHub blocks it until `check` (including the end-to-end tests) passes.
    Merge it: Cloudflare runs migrations on the staging database and deploys the staging Worker.
 3. When staging looks right, open a pull request `staging` → `main`. It is blocked the same way. Merge it:
@@ -69,7 +72,9 @@ flowchart LR
 
 `main` and `staging` both refuse direct pushes; every change goes through a pull request with a passing `check`.
 
-Full setup, manual actions and the release checklist: [.notes/deploy-steps.md](.notes/deploy-steps.md).
+How it all fits together, what is automated and what is manual, and how staging data is handled:
+[.notes/architecture.md](.notes/architecture.md). Full setup, manual actions and the release checklist:
+[.notes/deploy-steps.md](.notes/deploy-steps.md). Rules for agents: [AGENTS.md](AGENTS.md).
 
 ## Run locally
 
@@ -94,7 +99,7 @@ npx playwright test --ui          # the same, with a window to watch and step th
 
 The tests click through the real pages in a browser: public page, sign-in and sign-out, adding guests,
 uploading a document, name escaping, and that the API refuses anonymous and cross-site requests. They run in
-GitHub Actions as part of `check`, so a pull request to `main` cannot be merged while a test fails. On failure,
+GitHub Actions as part of `check`, so a pull request to `staging` or `main` cannot be merged while a test fails. On failure,
 the HTML report is attached to the Actions run (`playwright-report`).
 
 ## Everyday commands
