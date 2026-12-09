@@ -10,6 +10,14 @@ test("home page is public, shows the banner and a login link, but no guest form"
   await expect(page.getByPlaceholder("Guest name")).toHaveCount(0);
 });
 
+test("public pages show no unfilled template placeholders", async ({ page }) => {
+  // A {{name}} left in the page means a value was never filled in (2026-12-09: "Welcome to {{hotel_name}}").
+  for (const path of ["/", "/login"]) {
+    await page.goto(path);
+    await expect(page.locator("body"), path).not.toContainText(/\{\{|\}\}/);
+  }
+});
+
 test("the guest list sends visitors who are not signed in to the login page", async ({ page }) => {
   await page.goto("/app");
   await expect(page).toHaveURL(/\/login$/);
