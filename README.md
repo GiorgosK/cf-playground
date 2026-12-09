@@ -11,9 +11,12 @@ with the same building blocks as the Rocabella app. All data is invented.
 | `src/auth.js` | Sign-in: PBKDF2 password hashes, sessions in D1, HttpOnly cookie |
 | `src/guests.js` | Guests API: D1 rows, documents in R2, delete with the admin key |
 | `src/pages.js`, `src/http.js` | HTML pages and response helpers |
+| `src/version.js` | `/__version`, the `x-app-version` header and no caching of HTML, so open pages follow deploys and rollbacks |
 | `wrangler.jsonc` | Settings for **production** (top level) and **staging** (`env.staging`), each with its own bindings |
 | `migrations/` | Database changes, applied in order with `wrangler d1 migrations apply` |
 | `seed.sql` | Sample rows for a local database |
+| `scripts/deploy.mjs` | Deploy (or branch preview) that labels the version with its Git commit; run by Workers Builds |
+| `scripts/rollback.mjs` | `npm run rollback`: put the previous version back live, with checks |
 | `scripts/create-user.mjs` | Creates a user or resets a password; only the hash reaches the database |
 | `scripts/refresh-staging.mjs` | Copies production to staging with names, e-mails and documents replaced |
 | `.github/workflows/checks.yml` | Checks on every push and pull request: syntax, migrations, build for both environments, end-to-end tests |
@@ -30,6 +33,7 @@ with the same building blocks as the Rocabella app. All data is invented.
 | `/` | everyone | Public home page with a banner from KV |
 | `/login`, `/logout` | everyone | Sign in with username and password; sign out |
 | `/app` | signed-in users | Guest list, add guests, upload documents |
+| `/__version` | everyone | Which version is live (JSON); open pages use it to reload after a deploy or rollback |
 | `/api/guests…` | signed-in users | JSON API (DELETE also with the `x-admin-key` header, for scripts) |
 
 POST, PUT and DELETE from another site's page are refused (Origin check), and the session cookie is
@@ -68,7 +72,8 @@ flowchart LR
    Merge it: Cloudflare runs migrations on the staging database and deploys the staging Worker.
 3. When staging looks right, open a pull request `staging` → `main`. It is blocked the same way. Merge it:
    Cloudflare runs migrations on the production database and deploys production.
-4. Something wrong in production? Roll back (below), then fix through the same flow.
+4. Something wrong in production? `npm run rollback` puts the previous version back in seconds; then revert in Git
+   through the same flow. Procedure: [.notes/rollback.md](.notes/rollback.md).
 
 `main` and `staging` both refuse direct pushes; every change goes through a pull request with a passing `check`.
 
@@ -114,7 +119,8 @@ the HTML report is attached to the Actions run (`playwright-report`).
 | Set a secret | `npx wrangler secret put ADMIN_KEY [--env staging]` |
 | Delete a guest | `curl -X DELETE -H "x-admin-key: …" https://…/api/guests/ID` |
 | See versions and deployments | `npx wrangler deployments list [--env staging]` |
-| Roll back production | `npx wrangler rollback` (or Dashboard → Worker → Deployments) |
+| Roll back production | `npm run rollback -- --url https://cf-playground.kongeo.workers.dev --reason "…"` (see [.notes/rollback.md](.notes/rollback.md)) |
+| Rehearse a rollback on staging | `npm run rollback -- --env staging`, then `--to <newer version id>` to go forward |
 | Live logs | `npx wrangler tail [--env staging]` |
 | Query a database | `npx wrangler d1 execute DB --remote [--env staging] --command "SELECT …"` |
 
