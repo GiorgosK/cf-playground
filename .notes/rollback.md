@@ -119,7 +119,7 @@ then undone. It takes about five minutes and changes no data.
 | 2 | `npm run rollback -- --env staging --reason "Rehearsal"` | `Live now:` and `Go back to:` with their commits. Then type `staging` |
 | 3 | Wait for the script to finish | `Cloudflare: bbbbbbbb is live at 100%.` and, at the end, `To undo this rollback: npm run rollback -- --env staging --to aaaaaaaa-…` |
 | 4 | Look at the staging tab from step 1, without touching it | Within a minute it reloads by itself; the footer shows the older version and commit |
-| 5 | Run the undo command the script printed | `Cloudflare: aaaaaaaa is live at 100%.` |
+| 5 | Copy the undo command the script printed and run it **exactly as printed** (no variables, no editing). Check that the first line says `Environment: staging` before you type `staging` | `Cloudflare: aaaaaaaa is live at 100%.` |
 | 6 | Look at the staging tab again | It reloads once more; the footer is back to step 1 |
 
 If any step does not look like this, fix it before the next production release, and note it in `.notes/log/`.
@@ -127,6 +127,10 @@ Typical failures: "(no message)" next to recent versions (labelling broke: check
 "Rollback did not take" or a Cloudflare refusal (bindings or permissions), the tab not reloading (version check).
 
 Side effect: for a few minutes staging runs the older code. Tell anyone testing on staging at that moment.
+
+Safety built into the script: it stops on any argument it does not understand (it never falls back to
+production), and production always asks you to type `production`; `--yes` only works on staging.
+Why: see `log/2026-12-09-accidental-production-rollback.md`.
 
 ## Porting to another app (e.g. Rocabella)
 
