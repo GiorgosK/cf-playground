@@ -120,7 +120,7 @@ the HTML report is attached to the Actions run (`playwright-report`).
 | Delete a guest | `curl -X DELETE -H "x-admin-key: …" https://…/api/guests/ID` |
 | See versions and deployments | `npx wrangler deployments list [--env staging]` |
 | Roll back production | `npm run rollback -- --url https://cf-playground.kongeo.workers.dev --reason "…"` (see [.notes/rollback.md](.notes/rollback.md)) |
-| Rehearse a rollback on staging | `npm run rollback -- --env staging`, then `--to <newer version id>` to go forward |
+| Rehearse a rollback on staging | `npm run rollback -- --env staging`, then the undo command it prints (see [.notes/rollback.md](.notes/rollback.md#rehearse-it-on-staging)) |
 | Live logs | `npx wrangler tail [--env staging]` |
 | Query a database | `npx wrangler d1 execute DB --remote [--env staging] --command "SELECT …"` |
 

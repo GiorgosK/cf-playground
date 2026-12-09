@@ -85,4 +85,7 @@ Next steps
      That deploy makes the rollback permanent.
   3. If data was damaged, restore the database with D1 Time Travel (see .notes/rollback.md).
   4. Write a short note in .notes/log/.
-Open pages reload by themselves within a minute or when their tab is focused (see src/version.js).`);
+Open pages reload by themselves within a minute or when their tab is focused (see src/version.js).
+
+To undo this rollback (false alarm, or the end of a rehearsal):
+  npm run rollback -- ${env ? `--env ${env} ` : ""}--to ${live}`);
