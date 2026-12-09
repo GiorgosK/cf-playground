@@ -53,7 +53,7 @@ POST, PUT and DELETE from another site's page are refused (Origin check), and th
 flowchart LR
   A[Feature branch] -->|push| C{GitHub checks}
   A -->|push| P[Preview URL on staging Worker]
-  A -->|merge| S[staging branch]
+  A -->|pull request| S[staging branch]
   S -->|Workers Builds| SW[Staging Worker + staging data]
   S -->|pull request| M[main branch]
   M -->|Workers Builds| PW[Production Worker]
@@ -61,11 +61,13 @@ flowchart LR
 
 1. Work on a branch: `git switch -c my-change`, commit, push. GitHub runs the checks; Cloudflare uploads a
    **preview version** of the staging Worker with its own URL (staging data, protected by Access).
-2. Merge into `staging`: Cloudflare runs migrations on the staging database and deploys the staging Worker.
-3. When staging looks right, open a pull request `staging` → `main` and merge: Cloudflare runs migrations on
-   the production database and deploys production.
-4. Bring `staging` up to date with the merge commit: `git switch staging && git merge --ff-only origin/main && git push`.
-5. Something wrong in production? Roll back (below), then fix through the same flow.
+2. Open a pull request into `staging`. GitHub blocks it until `check` (including the end-to-end tests) passes.
+   Merge it: Cloudflare runs migrations on the staging database and deploys the staging Worker.
+3. When staging looks right, open a pull request `staging` → `main`. It is blocked the same way. Merge it:
+   Cloudflare runs migrations on the production database and deploys production.
+4. Something wrong in production? Roll back (below), then fix through the same flow.
+
+`main` and `staging` both refuse direct pushes; every change goes through a pull request with a passing `check`.
 
 Full setup, manual actions and the release checklist: [.notes/deploy-steps.md](.notes/deploy-steps.md).
 
