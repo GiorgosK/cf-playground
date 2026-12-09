@@ -27,7 +27,7 @@ the bad code back.
 | 6 | human | If data was damaged: see "Data" below. |
 | 7 | human / agent | Short note in `.notes/log/` (what broke, why tests missed it, the test that now covers it). |
 
-To undo a rollback (it was a false alarm): `npm run rollback -- --to <version-id>` with the newer version.
+To undo a rollback (it was a false alarm): run the `npm run rollback -- --to …` command the script printed at the end.
 
 ## Which kind of problem?
 
@@ -86,11 +86,52 @@ Forcing it harder, if ever needed:
   are the risk (see the table above).
 - During a gradual deployment (two versions at once) the rollback replaces both with the chosen version.
 
-## Rehearse it
+## Rehearse it (on staging)
 
-On staging, any time: `npm run rollback -- --env staging`, check https://cf-playground-staging.kongeo.workers.dev
-(footer shows version and commit), then `npm run rollback -- --env staging --to <newer id>` to go forward again.
-Do this after changing the deploy setup, and before relying on it in a new project.
+A rollback is used when production is broken and people are waiting: the worst moment to find out that the
+script or the setup no longer works. A rehearsal is a fire drill: the same rollback, done calmly on staging,
+then undone. It takes about five minutes and changes no data.
+
+### When
+
+1. **After changing the deploy setup.** The rollback depends on how versions are built, labelled and connected.
+   "Deploy setup" means any of these:
+
+   | Change | What it can break |
+   |---|---|
+   | The deploy scripts: `scripts/deploy.mjs`, or the npm scripts `deploy`, `deploy:staging`, `preview:staging` | Versions without a commit label: the rollback can no longer tell you which commit you go back to |
+   | Workers Builds settings in the dashboard (build or deploy command, branch) | Same; or deploys that skip the labelling |
+   | Bindings in `wrangler.jsonc`: a database, bucket or namespace added, renamed or removed | Cloudflare refuses a rollback to a version whose bucket or namespace no longer exists |
+   | The rollback script itself, or a Wrangler upgrade | The script reads Wrangler's `--json` output; a format change breaks it |
+   | Who is logged in to Wrangler (account, token) | The rollback fails for lack of permission |
+   | The version check in pages (`src/version.js`, `versionCheckScript`) | Open pages no longer follow a rollback |
+
+   Rehearse once the change has reached staging, before it goes to production.
+2. **Before relying on it in a new project** (for example Rocabella): the first rehearsal proves that the pieces
+   were ported correctly.
+3. **Otherwise every few months**, so that whoever has to do it for real has done it once.
+
+### Steps
+
+| # | Do | You should see |
+|---|---|---|
+| 0 | `git switch staging && git pull` | The scripts you rehearse with are the ones staging (and the next release) has, not an older copy from `main` |
+| 1 | Open https://cf-playground-staging.kongeo.workers.dev (Access login) and note the footer | `staging · version aaaaaaaa · commit 1111111` (the latest staging deploy) |
+| 2 | `npm run rollback -- --env staging --reason "Rehearsal"` | `Live now:` and `Go back to:` with their commits. Then type `staging` |
+| 3 | Wait for the script to finish | `Cloudflare: bbbbbbbb is live at 100%.` and, at the end, `To undo this rollback: npm run rollback -- --env staging --to aaaaaaaa-…` |
+| 4 | Look at the staging tab from step 1, without touching it | Within a minute it reloads by itself; the footer shows the older version and commit |
+| 5 | Copy the undo command the script printed and run it **exactly as printed** (no variables, no editing). Check that the first line says `Environment: staging` before you type `staging` | `Cloudflare: aaaaaaaa is live at 100%.` |
+| 6 | Look at the staging tab again | It reloads once more; the footer is back to step 1 |
+
+If any step does not look like this, fix it before the next production release, and note it in `.notes/log/`.
+Typical failures: "(no message)" next to recent versions (labelling broke: check the deploy scripts),
+"Rollback did not take" or a Cloudflare refusal (bindings or permissions), the tab not reloading (version check).
+
+Side effect: for a few minutes staging runs the older code. Tell anyone testing on staging at that moment.
+
+Safety built into the script: it stops on any argument it does not understand (it never falls back to
+production), and production always asks you to type `production`; `--yes` only works on staging.
+Why: see `log/2026-12-09-accidental-production-rollback.md`.
 
 ## Porting to another app (e.g. Rocabella)
 

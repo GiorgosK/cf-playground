@@ -2,10 +2,11 @@
 // Emergency rollback: put the previously deployed version of the Worker back live, in seconds, without a build.
 //
 //   npm run rollback -- [--env staging] [--to <version-id>] [--reason "text"] [--url https://…] [--yes]
+//   (--yes skips the confirmation on staging only; unknown arguments stop the script)
 //
 // 1. Shows what is live and what it will go back to (the last deployed version that differs from the live one,
 //    or --to). Versions carry their Git commit, see scripts/deploy.mjs.
-// 2. Asks for confirmation (type the environment name), unless --yes.
+// 2. Asks for confirmation (type the environment name); on staging --yes skips it, on production never.
 // 3. Runs `wrangler rollback`, then checks the deployment, and with --url also /__version on the live site.
 // 4. Prints what to do next: the rollback changes the code only, Git still holds the bad change.
 //
@@ -13,8 +14,21 @@
 import { execFileSync } from "node:child_process";
 import { createInterface } from "node:readline/promises";
 
-const args = process.argv.slice(2);
-const opt = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
+// Strict arguments: anything unknown stops the script. A typo or a mangled option must never fall back to the
+// defaults, because the default environment is production (2026-12-09: "--env staging --to …" arrived as one
+// argument and rolled back production).
+const WITH_VALUE = ["--env", "--to", "--reason", "--url"];
+const options = {};
+for (let i = 2; i < process.argv.length; i++) {
+  const a = process.argv[i];
+  if (a === "--yes") options.yes = true;
+  else if (WITH_VALUE.includes(a) && process.argv[i + 1] && !process.argv[i + 1].startsWith("--")) options[a] = process.argv[++i];
+  else {
+    console.error(`Unknown or incomplete argument: ${JSON.stringify(a)}\nUsage: npm run rollback -- [--env staging] [--to <version-id>] [--reason "text"] [--url https://…] [--yes]`);
+    process.exit(2);
+  }
+}
+const opt = (name) => options[name] ?? null;
 const env = opt("--env");
 const envName = env || "production";
 const envArgs = env ? ["--env", env] : [];
@@ -45,7 +59,11 @@ console.log(`Live now:    ${describe(live)}  (deployed ${status.created_on.slice
 console.log(`Go back to:  ${describe(target)}`);
 console.log("\nOnly the code goes back. Database, files, settings and secrets stay as they are now.");
 
-if (!args.includes("--yes")) {
+// Production always asks: --yes is accepted for other environments only.
+if (options.yes && !env) {
+  console.error("\n--yes is not accepted for production: type the confirmation.");
+}
+if (!options.yes || !env) {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   const answer = await rl.question(`Type "${envName}" to roll back: `);
   rl.close();
@@ -85,4 +103,7 @@ Next steps
      That deploy makes the rollback permanent.
   3. If data was damaged, restore the database with D1 Time Travel (see .notes/rollback.md).
   4. Write a short note in .notes/log/.
-Open pages reload by themselves within a minute or when their tab is focused (see src/version.js).`);
+Open pages reload by themselves within a minute or when their tab is focused (see src/version.js).
+
+To undo this rollback (false alarm, or the end of a rehearsal):
+  npm run rollback -- ${env ? `--env ${env} ` : ""}--to ${live}`);

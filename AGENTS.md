@@ -37,7 +37,8 @@ Follow [.notes/rollback.md](.notes/rollback.md). In short:
   With their go-ahead: `npm run rollback -- --url <production URL> --reason "…"`. Never pass `--yes` for production.
 - Then freeze `main` (merge nothing else) and revert the bad change through the normal flow.
 - Never restore the database (Time Travel) without the human's explicit go-ahead: it discards later writes.
-- Rehearsing on staging (`npm run rollback -- --env staging`, then forward again with `--to`) is fine at any time.
+- Rehearsing on staging (`npm run rollback -- --env staging`, then the undo command it prints) is fine at any time.
+  Propose a rehearsal whenever a change touches the deploy setup (list in `.notes/rollback.md`).
 
 ## Never
 
