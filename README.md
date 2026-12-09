@@ -16,7 +16,9 @@ with the same building blocks as the Rocabella app. All data is invented.
 | `seed.sql` | Sample rows for a local database |
 | `scripts/create-user.mjs` | Creates a user or resets a password; only the hash reaches the database |
 | `scripts/refresh-staging.mjs` | Copies production to staging with names, e-mails and documents replaced |
-| `.github/workflows/checks.yml` | Checks on every push and pull request (syntax, migrations, build for both environments) |
+| `.github/workflows/checks.yml` | Checks on every push and pull request: syntax, migrations, build for both environments, end-to-end tests |
+| `e2e/`, `playwright.config.js` | End-to-end tests (Playwright, Chromium) against the Worker running locally |
+| `scripts/e2e-server.mjs` | Starts the Worker for the tests with a fresh local database, a test user and a banner |
 | `.dev.vars.example` | Local secrets template; copy to `.dev.vars` (never committed) |
 
 ## Pages and access
@@ -51,7 +53,7 @@ POST, PUT and DELETE from another site's page are refused (Origin check), and th
 flowchart LR
   A[Feature branch] -->|push| C{GitHub checks}
   A -->|push| P[Preview URL on staging Worker]
-  A -->|merge| S[staging branch]
+  A -->|pull request| S[staging branch]
   S -->|Workers Builds| SW[Staging Worker + staging data]
   S -->|pull request| M[main branch]
   M -->|Workers Builds| PW[Production Worker]
@@ -59,11 +61,13 @@ flowchart LR
 
 1. Work on a branch: `git switch -c my-change`, commit, push. GitHub runs the checks; Cloudflare uploads a
    **preview version** of the staging Worker with its own URL (staging data, protected by Access).
-2. Merge into `staging`: Cloudflare runs migrations on the staging database and deploys the staging Worker.
-3. When staging looks right, open a pull request `staging` → `main` and merge: Cloudflare runs migrations on
-   the production database and deploys production.
-4. Bring `staging` up to date with the merge commit: `git switch staging && git merge --ff-only origin/main && git push`.
-5. Something wrong in production? Roll back (below), then fix through the same flow.
+2. Open a pull request into `staging`. GitHub blocks it until `check` (including the end-to-end tests) passes.
+   Merge it: Cloudflare runs migrations on the staging database and deploys the staging Worker.
+3. When staging looks right, open a pull request `staging` → `main`. It is blocked the same way. Merge it:
+   Cloudflare runs migrations on the production database and deploys production.
+4. Something wrong in production? Roll back (below), then fix through the same flow.
+
+`main` and `staging` both refuse direct pushes; every change goes through a pull request with a passing `check`.
 
 Full setup, manual actions and the release checklist: [.notes/deploy-steps.md](.notes/deploy-steps.md).
 
@@ -79,6 +83,19 @@ npm run dev                # http://localhost:8787, local D1, R2 and KV, no acco
 ```
 
 Trigger the cron locally: `npx wrangler dev --test-scheduled`, then open `http://localhost:8787/__scheduled?cron=0+3+*+*+*`.
+
+## Tests
+
+```bash
+npx playwright install chromium   # once
+npm run test:e2e                  # starts the Worker on port 8788 with its own data in .wrangler/e2e
+npx playwright test --ui          # the same, with a window to watch and step through the tests
+```
+
+The tests click through the real pages in a browser: public page, sign-in and sign-out, adding guests,
+uploading a document, name escaping, and that the API refuses anonymous and cross-site requests. They run in
+GitHub Actions as part of `check`, so a pull request to `main` cannot be merged while a test fails. On failure,
+the HTML report is attached to the Actions run (`playwright-report`).
 
 ## Everyday commands
 
