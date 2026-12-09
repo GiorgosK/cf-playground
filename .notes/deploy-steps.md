@@ -100,6 +100,6 @@ A direct `git push` to `main` or `staging` is refused by GitHub (`GH013: Reposit
 |---|---|
 | Refresh staging with anonymized production data | `npm run staging:refresh` (users and sessions are not copied) |
 | Reset a password (signs the user out everywhere) | `npm run user:create -- <name> [--env staging]` |
-| Roll back production code | `npx wrangler rollback` (or Dashboard → Worker → Deployments). Database migrations are not undone |
+| Roll back production code | `npm run rollback -- --url https://cf-playground.kongeo.workers.dev --reason "…"`, then revert in Git. Code only; procedure in [rollback.md](rollback.md) |
 | Live logs | `npx wrangler tail [--env staging]` |
 | See what is deployed | `npx wrangler deployments list [--env staging]` |
