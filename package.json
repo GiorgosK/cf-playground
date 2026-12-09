@@ -12,6 +12,7 @@
     "deploy": "node scripts/deploy.mjs",
     "deploy:staging": "node scripts/deploy.mjs --env staging",
     "preview:staging": "node scripts/deploy.mjs --env staging --preview",
+    "rollback": "node scripts/rollback.mjs",
     "staging:refresh": "node scripts/refresh-staging.mjs",
     "user:create": "node scripts/create-user.mjs",
     "test:e2e": "playwright test"
