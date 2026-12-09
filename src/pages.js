@@ -51,6 +51,7 @@ Save what you are typing, then <button type="button" onclick="location.reload()"
 ${banner ? `<p class="banner">${escapeHtml(banner)}</p>` : ""}
 ${body}
 <footer>${escapeHtml(env.ENVIRONMENT)} · version ${escapeHtml((env.CF_VERSION?.id || "local").slice(0, 8))}${
+  env.CF_VERSION?.tag ? " · commit " + escapeHtml(env.CF_VERSION.tag) : ""}${
   env.CF_VERSION?.timestamp ? " · uploaded " + escapeHtml(env.CF_VERSION.timestamp.slice(0, 16).replace("T", " ")) + " UTC" : ""}</footer>
 ${versionCheckScript}
 </body></html>`;

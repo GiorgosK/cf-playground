@@ -8,7 +8,7 @@ export const appVersion = (env) => env.CF_VERSION?.id || "local";
 
 // GET /__version: public, never cached. Answers before sign-in, so the check works on every page.
 export const versionResponse = (env) =>
-  json({ version: appVersion(env), environment: env.ENVIRONMENT }, 200, { "cache-control": "no-store" });
+  json({ version: appVersion(env), commit: env.CF_VERSION?.tag || null, environment: env.ENVIRONMENT }, 200, { "cache-control": "no-store" });
 
 // Every response says which version made it; HTML is never cached, so a reload always gets the live version.
 export function stampVersion(response, env) {
