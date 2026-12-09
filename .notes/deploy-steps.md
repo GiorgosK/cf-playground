@@ -64,9 +64,9 @@ Worker `cf-playground-staging` → Settings → Domains & Routes → Manage Work
 | Action | Where | Notes |
 |---|---|---|
 | Make the repository **public** | Settings → General → Danger Zone | Rulesets are enforced on private repositories only with a paid GitHub Team organization |
-| Ruleset `protect-main`, **Active** | Settings → Rules → Rulesets | Target: **Include default branch** (without a target it applies to nothing) |
+| Ruleset `protect-main-staging`, **Active** | Settings → Rules → Rulesets | Targets: **Include default branch** and **`staging`** (without a target it applies to nothing) |
 | | Rules | Restrict deletions; Block force pushes; Require a pull request (0 approvals); Require status checks: `check` |
-| Fine-grained token for tools | Profile → Settings → Developer settings → Fine-grained tokens | Owner GiorgosK, only `cf-playground`; Contents RW, Pull requests RW, Actions R, Commit statuses R; 30 days |
+| Fine-grained token for tools | Profile → Settings → Developer settings → Fine-grained tokens | Owner GiorgosK, only `cf-playground`; Contents RW, Pull requests RW, Actions R, Commit statuses R, **Workflows RW** (needed to push changes under `.github/workflows/`); 30 days |
 | Give it to `gh` | `gh auth login --with-token`, paste, Enter, **Ctrl+D** | It shows no prompt while waiting for the token |
 | Keep `origin` on **HTTPS** | `git remote set-url origin https://github.com/GiorgosK/cf-playground.git` | An SSH remote uses the SSH key, which reaches every repository and organization |
 
@@ -75,23 +75,24 @@ Worker `cf-playground-staging` → Settings → Domains & Routes → Manage Work
 ```mermaid
 flowchart LR
   F[feature branch] -->|push| C[GitHub check + preview URL]
-  F -->|merge| S[staging] -->|Workers Builds| SW[staging Worker]
+  F -->|pull request| S[staging] -->|Workers Builds| SW[staging Worker]
   S -->|pull request| M[main] -->|Workers Builds| PW[production Worker]
 ```
 
 1. `git switch main && git pull`, then `git switch -c feature/<name>`; commit in small steps.
 2. `git push -u origin feature/<name>`: GitHub runs `check`; Cloudflare uploads a preview at
    `https://<branch>-cf-playground-staging.kongeo.workers.dev` (staging data, behind Access).
-3. Merge into staging: `git switch staging && git merge --ff-only feature/<name> && git push`.
-   Cloudflare runs staging migrations and deploys staging. Check https://cf-playground-staging.kongeo.workers.dev
+3. Pull request into staging: `gh pr create --base staging --head feature/<name>`. It stays **BLOCKED** until
+   `check` passes. Merge: `gh pr merge <n> --merge`. Cloudflare runs staging migrations and deploys staging. Check https://cf-playground-staging.kongeo.workers.dev
    (footer shows the version).
 4. Pull request staging → main: `gh pr create --base main --head staging`. It stays **BLOCKED** until `check` passes.
 5. Merge: `gh pr merge <n> --merge`. Cloudflare runs production migrations and deploys production. Check the footer
    on https://cf-playground.kongeo.workers.dev.
-6. **Bring staging up to date** with the merge commit: `git switch staging && git merge --ff-only origin/main && git push`.
-7. Delete the branch: `git push origin --delete feature/<name> && git branch -d feature/<name>`.
+6. Delete the branch: `git push origin --delete feature/<name> && git branch -d feature/<name>`.
 
-A direct `git push` to `main` is refused by GitHub (`GH013: Repository rule violations`).
+A direct `git push` to `main` or `staging` is refused by GitHub (`GH013: Repository rule violations`).
+`staging` does not get the merge commits of `main`; that is expected and harmless, since every change reaches
+`main` through `staging`.
 
 ## Other operations (manual, on demand)
 

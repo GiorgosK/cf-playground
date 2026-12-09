@@ -13,9 +13,11 @@
     "deploy:staging": "wrangler d1 migrations apply DB --remote --env staging && wrangler deploy --env staging",
     "preview:staging": "wrangler versions upload --env staging",
     "staging:refresh": "node scripts/refresh-staging.mjs",
-    "user:create": "node scripts/create-user.mjs"
+    "user:create": "node scripts/create-user.mjs",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "wrangler": "^4.172.0"
   },
   "private": true,
