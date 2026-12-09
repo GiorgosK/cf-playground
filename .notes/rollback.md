@@ -115,6 +115,7 @@ then undone. It takes about five minutes and changes no data.
 
 | # | Do | You should see |
 |---|---|---|
+| 0 | `git switch staging && git pull` | The scripts you rehearse with are the ones staging (and the next release) has, not an older copy from `main` |
 | 1 | Open https://cf-playground-staging.kongeo.workers.dev (Access login) and note the footer | `staging · version aaaaaaaa · commit 1111111` (the latest staging deploy) |
 | 2 | `npm run rollback -- --env staging --reason "Rehearsal"` | `Live now:` and `Go back to:` with their commits. Then type `staging` |
 | 3 | Wait for the script to finish | `Cloudflare: bbbbbbbb is live at 100%.` and, at the end, `To undo this rollback: npm run rollback -- --env staging --to aaaaaaaa-…` |
